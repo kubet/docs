@@ -1,0 +1,69 @@
+---
+title: PlatinumSandbox integration
+description: Integrate with the PlatinumSandbox sandbox backend using LangChain Python.
+integration:
+  name: PlatinumSandbox
+  pypi: platinum-sdk
+---
+
+[Platinum](https://platinum.dev) is a sandbox cloud for AI agents. Each sandbox is an isolated microVM with its own kernel, and it starts in under a second. See the [Platinum docs](https://platinum.dev/docs) for signup and platform details.
+
+## Installation
+
+<CodeGroup>
+```bash pip
+pip install "platinum-sdk[deepagents]"
+```
+
+```bash uv
+uv add "platinum-sdk[deepagents]"
+```
+</CodeGroup>
+
+Create an API key in the Platinum dashboard and set it as `PT_TOKEN`. See [API keys](https://platinum.dev/docs/api-keys) for scopes.
+
+```bash
+export PT_TOKEN="your-api-key"
+```
+
+## Create a sandbox backend
+
+`PlatinumSandbox.create` creates a Platinum sandbox, waits until it is running, and returns a [deepagents backend](/oss/deepagents/backends) on it.
+
+```python
+from platinum.deepagents import PlatinumSandbox
+
+with PlatinumSandbox.create(cpu=2, ram_mb=2048) as backend:
+    result = backend.execute("echo hello")
+    print(result.output)
+```
+
+## Use with Deep Agents
+
+```python
+from langchain_anthropic import ChatAnthropic
+
+from deepagents import create_deep_agent
+from platinum.deepagents import PlatinumSandbox
+
+with PlatinumSandbox.create(cpu=2, ram_mb=2048) as backend:
+    agent = create_deep_agent(
+        model=ChatAnthropic(model="claude-sonnet-4-6"),
+        system_prompt="You are a coding assistant with sandbox access.",
+        backend=backend,
+    )
+
+    result = agent.invoke(
+        {
+            "messages": [
+                {"role": "user", "content": "Create a hello world Python script and run it"}
+            ]
+        }
+    )
+```
+
+## Cleanup
+
+Leaving the `with` block deletes the sandbox.
+
+See also: [Sandboxes](/oss/deepagents/sandboxes).
